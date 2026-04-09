@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>My Shop Pro</title>
+  <style>
+    body { font-family: Arial; text-align: center; }
+    input, button { padding: 10px; margin: 5px; }
+    .card {
+      border: 1px solid #ccc;
+      margin: 10px;
+      padding: 10px;
+      border-radius: 10px;
+    }
+    .low { color: red; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<h1>🔐 My Shop (PRIVATE)</h1>
+
+<div id="login">
+  <input type="password" id="pass" placeholder="Enter Password">
+  <button onclick="login()">Login</button>
+</div>
+
+<div id="main" style="display:none;">
+
+<h2>📦 Dashboard</h2>
+
+<input type="text" id="search" placeholder="Search..." onkeyup="searchProduct()">
+
+<h3>Add Product</h3>
+<input type="text" id="name" placeholder="Name">
+<input type="number" id="price" placeholder="Price">
+<input type="number" id="qty" placeholder="Quantity">
+<button onclick="addProduct()">Add</button>
+
+<p>Total Products: <span id="total">0</span></p>
+
+<div id="list"></div>
+
+</div>
+
+<script>
+let products = JSON.parse(localStorage.getItem("products")) || [];
+
+// 🔐 LOGIN
+function login() {
+  let p = document.getElementById("pass").value;
+  if(p === "1234") {
+    document.getElementById("login").style.display = "none";
+    document.getElementById("main").style.display = "block";
+    show(products);
+  } else {
+    alert("Wrong Password");
+  }
+}
+
+function save() {
+  localStorage.setItem("products", JSON.stringify(products));
+}
+
+// ➕ ADD
+function addProduct() {
+  let name = nameInput();
+  let price = priceInput();
+  let qty = qtyInput();
+
+  if(!name || !price || !qty) return;
+
+  products.push({ name, price, qty, views:0, sales:0 });
+  save();
+  show(products);
+}
+
+function nameInput(){ return document.getElementById("name").value.trim(); }
+function priceInput(){ return document.getElementById("price").value; }
+function qtyInput(){ return document.getElementById("qty").value; }
+
+// 📦 SHOW
+function show(data) {
+  let html = "";
+  document.getElementById("total").innerText = data.length;
+
+  data.forEach(p => {
+    let low = p.qty <= 5 ? "low" : "";
+
+    html += `
+    <div class="card">
+      <h3>${p.name}</h3>
+      <p>₹${p.price}</p>
+      <p class="${low}">📦 Stock: ${p.qty}</p>
+      <p>👀 ${p.views} | 💰 ${p.sales}</p>
+      <button onclick="sell('${p.name}')">Sell</button>
+      <button onclick="edit('${p.name}')">Edit</button>
+      <button onclick="del('${p.name}')">Delete</button>
+    </div>`;
+  });
+
+  document.getElementById("list").innerHTML = html;
+}
+
+// 🔍 SEARCH
+function searchProduct() {
+  let v = document.getElementById("search").value.toLowerCase();
+  let f = products.filter(p => p.name.toLowerCase().includes(v));
+  show(f.length ? f : products);
+}
+
+// 💰 SELL
+function sell(name) {
+  let p = products.find(x => x.name === name);
+  if(p && p.qty > 0) {
+    p.qty--;
+    p.sales++;
+  }
+  save();
+  show(products);
+}
+
+// ✏️ EDIT
+function edit(name) {
+  let p = products.find(x => x.name === name);
+  let newQty = prompt("Enter new quantity:", p.qty);
+  if(newQty !== null) {
+    p.qty = parseInt(newQty);
+  }
+  save();
+  show(products);
+}
+
+// 🗑️ DELETE
+function del(name) {
+  if(confirm("Delete product?")) {
+    products = products.filter(p => p.name !== name);
+    save();
+    show(products);
+  }
+}
+</script>
+
+</body>
+</html>
